@@ -4,5 +4,5 @@ Repository untuk bagian penugasan jobsheet untuk ruang vektor umum dan eigen
 ## Anggota Kelompok
 
 - Gharin Fawwaz — 251524102
-- Juli Al Fikri Abdillah — 251524107
+- Julfi Al Fikri Abdillah — 251524107
 - Muhammad Nafis Idris — 251524115
