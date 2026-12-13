@@ -1,8 +1,10 @@
 use crate::linalg::Vec2;
 
 /// Matriks 2×2 dengan vektor a dan b sebagai kolom.
-pub fn determinant(_a: Vec2, _b: Vec2) -> f32 {
-    todo!("Hitung determinan matriks dengan a dan b sebagai kolom")
+pub fn determinant(a: Vec2, b: Vec2) -> f32 {
+    // B = [a b] = | a.x  b.x |   =>   det B = a.x * b.y - a.y * b.x
+    //             | a.y  b.y |
+    a.x * b.y - a.y * b.x
 }
 
 /// Dua kolom membentang R² jika determinannya tidak mendekati nol.
