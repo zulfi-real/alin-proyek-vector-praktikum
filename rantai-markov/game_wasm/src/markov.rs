@@ -38,6 +38,41 @@ pub fn stationary(transition: Transition) -> Distribution {
     advance([0.5, 0.5], power)
 }
 
+const MAX_SQUARINGS: usize = 64;
+const COLUMN_TOLERANCE: f64 = 1e-15;
+
+/// Hasil kali dua matriks N x N: (A B)[i][j] = sum_k A[i][k] * B[k][j].
+fn multiply<const N: usize>(a: Transition<N>, b: Transition<N>) -> Transition<N> {
+    let mut product = [[0.0; N]; N];
+    for row in 0..N {
+        for col in 0..N {
+            for k in 0..N {
+                product[row][col] += a[row][k] * b[k][col];
+            }
+        }
+    }
+    product
+}
+
+/// Bagi tiap kolom dengan jumlahnya supaya tetap berjumlah 1 (cegah galat pembulatan menumpuk).
+fn normalize_columns<const N: usize>(mut matrix: Transition<N>) -> Transition<N> {
+    for col in 0..N {
+        let total: f64 = (0..N).map(|row| matrix[row][col]).sum();
+        if total > 0.0 {
+            for row in 0..N {
+                matrix[row][col] /= total;
+            }
+        }
+    }
+    matrix
+}
+
+fn columns_agree<const N: usize>(matrix: Transition<N>) -> bool {
+    (0..N).all(|row| {
+        (1..N).all(|col| (matrix[row][col] - matrix[row][0]).abs() <= COLUMN_TOLERANCE)
+    })
+}
+
 /// Sample a state and return the updated RNG seed along with the state index.
 /// The wrapping arithmetic makes the same seed reproducible on native and WASM.
 pub fn sample<const N: usize>(distribution: Distribution<N>, seed: u32) -> (usize, u32) {
