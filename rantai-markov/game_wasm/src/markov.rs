@@ -20,8 +20,22 @@ pub fn advance<const N: usize>(
 /// Find a stationary distribution of a two-state chain by power iteration.
 /// A chain with two absorbing states keeps the uniform starting distribution.
 pub fn stationary(transition: Transition) -> Distribution {
-    let _ = transition;
-    todo!("Implement power iteration for the stationary distribution")
+    // Iterasi pangkat: P^(2^k) = (P^(2^(k-1)))^2, jadi satu kali kuadrat
+    // melompat 2^k langkah sekaligus. Rantai yang sangat lambat pun cukup
+    // sekitar 30 kuadrat, sedangkan Px satu per satu butuh ratusan juta langkah.
+    let mut power = transition;
+    for _ in 0..MAX_SQUARINGS {
+        let next = normalize_columns(multiply(power, power));
+        // Berhenti saat semua kolom sama: P^n = [pi pi], tiap kolom adalah titik tetap.
+        let converged = columns_agree(next);
+        power = next;
+        if converged {
+            break;
+        }
+    }
+    // Mulai dari distribusi seragam. Rantai periodik atau dua keadaan penyerap
+    // tidak berubah oleh P, sehingga hasilnya tetap (0.5, 0.5).
+    advance([0.5, 0.5], power)
 }
 
 /// Sample a state and return the updated RNG seed along with the state index.
