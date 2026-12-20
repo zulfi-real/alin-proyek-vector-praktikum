@@ -153,9 +153,28 @@ fn rref(m: &mut [Vec<f64>], ncols: usize) -> Vec<usize> {
     pivots
 }
 
-pub fn solve_spl_non_homogen(_a: &Matrix, _b: &[f64]) -> NonHomogenSolution {
-    todo!("Bedakan solusi unik, tak hingga, dan sistem tidak konsisten.")
+pub fn solve_spl_non_homogen(a: &Matrix, b: &[f64]) -> NonHomogenSolution {
+    if b.len() != a.rows {
+        return NonHomogenSolution::Inconsistent;
+    }
+    // Matriks augmented [A | b].
+    let mut m = a.to_rows();
+    for (row, &bi) in m.iter_mut().zip(b) {
+        row.push(bi);
+    }
+    let pivots = rref(&mut m, a.cols);
+    // Baris [0 ... 0 | c] dengan c != 0 berarti sistem tidak konsisten.
+    if m.iter()
+        .any(|row| row[..a.cols].iter().all(|x| x.abs() <= EPS) && row[a.cols].abs() > EPS)
+    {
+        return NonHomogenSolution::Inconsistent;
+    }
+    if pivots.len() < a.cols {
+        return NonHomogenSolution::Infinite; // ada variabel bebas
+    }
+    NonHomogenSolution::Unique((0..a.cols).map(|i| m[i][a.cols] + 0.0).collect())
 }
+
 pub fn solve_spl_homogen(_a: &Matrix) -> HomogenSolution {
     todo!("Jika ada variabel bebas, kembalikan satu vektor kernel bukan nol.")
 }
