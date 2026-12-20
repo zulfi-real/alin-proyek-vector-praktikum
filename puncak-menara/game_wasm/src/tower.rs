@@ -113,8 +113,29 @@ pub fn apply_matrix_operator(a: Mat2, m: Mat2, b: Mat2) -> Mat2 {
 /// `det(A - lambda I) = lambda^2 - tr(A) lambda + det(A) = 0`.
 /// Kembalikan `Some((kecil, besar))` terurut menaik. Diskriminan dalam toleransi
 /// EPS dianggap nol. Kembalikan `None` jika nilai eigen kompleks atau masukan tak hingga.
-pub fn eigenvalues_2x2(_a: Mat2) -> Option<(f64, f64)> {
-    todo!("Hitung trace dan determinan, lalu selesaikan persamaan kuadratnya.")
+pub fn eigenvalues_2x2(a: Mat2) -> Option<(f64, f64)> {
+    if a.iter().flatten().any(|x| !x.is_finite()) {
+        return None;
+    }
+    let trace = a[0][0] + a[1][1];
+    let determinant = a[0][0] * a[1][1] - a[0][1] * a[1][0];
+    let mut discriminant = trace * trace - 4.0 * determinant;
+    if !trace.is_finite() || !determinant.is_finite() || !discriminant.is_finite() {
+        return None;
+    }
+    if discriminant < -EPS {
+        return None;
+    }
+    if discriminant.abs() <= EPS {
+        discriminant = 0.0;
+    }
+    let root = discriminant.sqrt();
+    let values = ((trace - root) / 2.0, (trace + root) / 2.0);
+    if values.0.is_finite() && values.1.is_finite() {
+        Some(values)
+    } else {
+        None
+    }
 }
 
 /// MINGGU 14: Satu vektor basis ruang eigen untuk `lambda`, yaitu penyelesaian
@@ -122,8 +143,46 @@ pub fn eigenvalues_2x2(_a: Mat2) -> Option<(f64, f64)> {
 ///
 /// Kembalikan `None` jika `lambda` bukan nilai eigen dari A.
 /// Kelipatan skalar tak nol dari vektor eigen juga merupakan jawaban yang benar.
-pub fn eigenspace_basis_2x2(_a: Mat2, _lambda: f64) -> Option<[f64; 2]> {
-    todo!("Bentuk A - lambda I, lalu cari satu penyelesaian tak nol.")
+pub fn eigenspace_basis_2x2(a: Mat2, lambda: f64) -> Option<[f64; 2]> {
+    if !lambda.is_finite() || a.iter().flatten().any(|x| !x.is_finite()) {
+        return None;
+    }
+    let shifted = [
+        [a[0][0] - lambda, a[0][1]],
+        [a[1][0], a[1][1] - lambda],
+    ];
+    if shifted.iter().flatten().any(|x| !x.is_finite()) {
+        return None;
+    }
+    let scale = shifted
+        .iter()
+        .flatten()
+        .fold(0.0_f64, |largest, x| largest.max(x.abs()));
+    if scale == 0.0 {
+        return Some([1.0, 0.0]);
+    }
+    let normalized = [
+        [shifted[0][0] / scale, shifted[0][1] / scale],
+        [shifted[1][0] / scale, shifted[1][1] / scale],
+    ];
+    let row_norms = [
+        normalized[0][0].hypot(normalized[0][1]),
+        normalized[1][0].hypot(normalized[1][1]),
+    ];
+    let row = if row_norms[0] >= row_norms[1] {
+        normalized[0]
+    } else {
+        normalized[1]
+    };
+    let norm = row[0].hypot(row[1]);
+    let candidate = [-row[1] / norm, row[0] / norm];
+    let residual = (normalized[0][0] * candidate[0] + normalized[0][1] * candidate[1])
+        .hypot(normalized[1][0] * candidate[0] + normalized[1][1] * candidate[1]);
+    if residual <= EPS {
+        Some(candidate)
+    } else {
+        None
+    }
 }
 
 /// MINGGU 14: Periksa apakah `v` bukan nol adalah vektor eigen untuk `lambda`.
@@ -132,8 +191,43 @@ pub fn eigenspace_basis_2x2(_a: Mat2, _lambda: f64) -> Option<[f64; 2]> {
 /// Di atas ambang norma tersebut, toleransi residu bersifat relatif terhadap
 /// skala vektor. Kembalikan `false` jika ada masukan yang tidak berhingga
 /// atau jika `tol < 0`.
-pub fn verify_eigenvector(_a: Mat2, _lambda: f64, _v: [f64; 2], _tol: f64) -> bool {
-    todo!("Periksa ||A v - lambda v|| relatif terhadap ||v||.")
+pub fn verify_eigenvector(a: Mat2, lambda: f64, v: [f64; 2], tol: f64) -> bool {
+    if !lambda.is_finite()
+        || !tol.is_finite()
+        || tol < 0.0
+        || v.iter().any(|x| !x.is_finite())
+        || a.iter().flatten().any(|x| !x.is_finite())
+    {
+        return false;
+    }
+    let v_scale = v[0].abs().max(v[1].abs());
+    if v_scale == 0.0 {
+        return false;
+    }
+    let scaled_v = [v[0] / v_scale, v[1] / v_scale];
+    let scaled_norm = scaled_v[0].hypot(scaled_v[1]);
+    if v_scale <= EPS / scaled_norm {
+        return false;
+    }
+
+    let coefficient_scale = a
+        .iter()
+        .flatten()
+        .fold(lambda.abs(), |largest, x| largest.max(x.abs()));
+    if coefficient_scale == 0.0 {
+        return true;
+    }
+    let residual = [
+        (a[0][0] / coefficient_scale) * scaled_v[0]
+            + (a[0][1] / coefficient_scale) * scaled_v[1]
+            - (lambda / coefficient_scale) * scaled_v[0],
+        (a[1][0] / coefficient_scale) * scaled_v[0]
+            + (a[1][1] / coefficient_scale) * scaled_v[1]
+            - (lambda / coefficient_scale) * scaled_v[1],
+    ]
+    .into_iter()
+    .fold(0.0_f64, |sum, x| sum.hypot(x));
+    residual <= (tol / coefficient_scale) * scaled_norm
 }
 
 #[cfg(test)]
