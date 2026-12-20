@@ -190,8 +190,12 @@ pub fn solve_spl_homogen(a: &Matrix) -> HomogenSolution {
     HomogenSolution::NonTrivial(v)
 }
 
-pub fn cross_product_3d(_a: [f64; 3], _b: [f64; 3]) -> [f64; 3] {
-    todo!("Hitung hasil kali silang dengan kaidah tangan kanan.")
+pub fn cross_product_3d(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
+    [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    ]
 }
 
 #[cfg(test)]
